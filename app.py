@@ -17,8 +17,10 @@ import streamlit as st
 
 import utils as U
 
-st.set_page_config(page_title="Klaster Kabupaten/Kota - Chipmunk", page_icon="🗺️", layout="wide")
+st.set_page_config(page_title="Klaster Kabupaten/Kota - Chipmunk", page_icon="🗺️", layout="wide",
+                   initial_sidebar_state="expanded")
 sns.set_theme(style="whitegrid")
+plt.rcParams.update({"font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11})
 
 BIRU = "#3b6ea5"
 CSS = """
@@ -28,6 +30,14 @@ h1, h2, h3 {letter-spacing: -0.01em;}
 .kartu {border: 1px solid rgba(128,128,128,.25); border-radius: 10px; padding: .9rem 1.1rem; margin-bottom: .6rem;}
 .kartu b {display:block; font-size: .8rem; opacity: .7; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;}
 .catatan {border-left: 4px solid #d9962b; padding: .5rem .9rem; background: rgba(217,150,43,.08); border-radius: 4px;}
+/* menu sidebar: sembunyikan lingkaran radio, sorot item aktif */
+section[data-testid="stSidebar"] div[role="radiogroup"] {gap: .15rem;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label {
+    padding: .45rem .7rem; border-radius: 8px; width: 100%; cursor: pointer;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child {display: none;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {background: rgba(128,128,128,.12);}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
+    background: rgba(59,110,165,.16); font-weight: 600;}
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -85,7 +95,10 @@ def parse_ukuran(s):
 
 
 def tampil_fig(fig):
-    st.pyplot(fig)
+    try:
+        st.pyplot(fig, width="stretch")
+    except TypeError:
+        st.pyplot(fig, use_container_width=True)
     plt.close(fig)
 
 
@@ -101,7 +114,10 @@ HALAMAN = ["Beranda", "Data dan EDA", "Pra-pemrosesan", "Eksperimen Model",
            "Evaluasi", "Profil dan Daerah", "Prediksi (Demo)"]
 st.sidebar.title("🗺️ Klaster Daerah")
 st.sidebar.caption("PjBL Machine Learning · Kelompok 5 (Chipmunk) · Kelas A")
-halaman = st.sidebar.radio("Navigasi", HALAMAN, label_visibility="collapsed")
+IKON = {"Beranda": "🏠", "Data dan EDA": "📊", "Pra-pemrosesan": "🧹", "Eksperimen Model": "🧪",
+        "Evaluasi": "📈", "Profil dan Daerah": "🗺️", "Prediksi (Demo)": "🎯"}
+halaman = st.sidebar.radio("Navigasi", HALAMAN, label_visibility="collapsed",
+                           format_func=lambda h: f"{IKON[h]}  {h}")
 
 
 # =============================================================== 1. Beranda
@@ -111,6 +127,12 @@ def halaman_beranda():
     st.write("Mengelompokkan **514 kabupaten/kota** (data 2024) berdasarkan **delapan indikator** sosial ekonomi. "
              "Tingkat kemiskinan tidak dipakai saat pengelompokan, hanya untuk memeriksa hasilnya.")
 
+    a, b = st.columns(2)
+    with a:
+        kartu("Pertanyaan yang dijawab", "Daerah mana saja yang mirip secara sosial ekonomi?")
+    with b:
+        kartu("Siapa yang butuh hasil ini", "Perencana program daerah dan peneliti.")
+
     m = UTAMA["metrik"]
     c = st.columns(5)
     c[0].metric("Daerah", len(raw))
@@ -119,12 +141,25 @@ def halaman_beranda():
     c[3].metric("Davies-Bouldin", f"{m['Davies-Bouldin']:.3f}")
     c[4].metric("Kestabilan (ARI uji)", "0,914")
 
-    st.markdown("#### Tim")
-    st.table(pd.DataFrame({
-        "NIM": ["2401020016", "2401020021", "2401020030", "2401020041", "2401020042"],
-        "Nama": ["Dhini Khairunnisa", "Erlinda Amira Putri Sudarmono", "Nikita Arzetty Siregar",
-                 "Rismayanti (Ketua)", "Alya Noviyani"]}))
-    st.caption("Dosen pengampu: Marisha Pertiwi, S.Tr.Kom., M.Kom.")
+    st.markdown("#### Alur kerja")
+    alur = ["Data", "EDA", "Pra-proses", "K-Means", "Evaluasi"]
+    kol = st.columns(len(alur))
+    for i, (kl, nama) in enumerate(zip(kol, alur), start=1):
+        kl.markdown(f'<div class="kartu" style="text-align:center"><b>Langkah {i}</b>{nama}</div>',
+                    unsafe_allow_html=True)
+
+    with st.expander("Tim dan dosen pengampu"):
+        st.table(pd.DataFrame({
+            "NIM": ["2401020016", "2401020021", "2401020030", "2401020041", "2401020042"],
+            "Nama": ["Dhini Khairunnisa", "Erlinda Amira Putri Sudarmono", "Nikita Arzetty Siregar",
+                     "Rismayanti (Ketua)", "Alya Noviyani"]}))
+        st.caption("Dosen pengampu: Marisha Pertiwi, S.Tr.Kom., M.Kom.")
+
+
+def footer():
+    st.divider()
+    st.caption("Sumber data: BPS via Kaggle (ranataliaselvira) · Lisensi CC0 · "
+               "Hanya demonstrasi model, bukan alat kebijakan.")
 
 
 # =============================================================== 2. Data dan EDA
@@ -189,7 +224,7 @@ def halaman_eda():
         with a:
             fig, ax = plt.subplots(figsize=(7, 5.6))
             sns.heatmap(kor, annot=True, fmt=".2f", cmap="RdBu_r", center=0, vmin=-1, vmax=1,
-                        square=True, ax=ax, annot_kws={"size": 8})
+                        square=True, ax=ax, annot_kws={"size": 10})
             ax.set_title("Korelasi Pearson")
             tampil_fig(fig)
         with b:
@@ -217,16 +252,21 @@ def halaman_eda():
 def halaman_praproses():
     st.title("Pra-pemrosesan")
     st.markdown("Keputusan pra-pemrosesan dan alasannya (dari Notebook Tahap 2).")
-    st.table(pd.DataFrame([
-        [1, "Tidak ada imputasi/penghapusan baris", "Tidak ada data kosong dan duplikat"],
-        [2, "Pencilan tidak dihapus", "Daerah-daerah tersebut nyata dan perlu ikut dikelompokkan"],
-        [3, "Log pada PDRB dan IKK", "Skewness ±5,9 dan ±5,7; log menekan pengaruh nilai ekstrem pada jarak"],
-        [4, "Standarisasi 8 fitur", "K-Means berbasis jarak, skala fitur sangat berbeda"],
-        [5, "Kemiskinan bukan fitur", "Dipakai hanya untuk menilai apakah klaster masuk akal"],
-        [6, "Semua 8 fitur dipertahankan", "Pengaruh fitur berkaitan (RLS-HLS) diuji di Tahap 3"],
-        [7, "Analisis utama pada seluruh data", "Tujuan klastering menggambarkan seluruh daerah"],
-        [8, "Validasi 80/20 berulang 30 kali", "Mencegah kebocoran data dan menguji kestabilan klaster"],
-    ], columns=["No", "Keputusan", "Alasan"]).set_index("No"))
+    daftar = [
+        ("Tidak ada imputasi/penghapusan baris", "Tidak ada data kosong dan duplikat"),
+        ("Pencilan tidak dihapus", "Daerah-daerah tersebut nyata dan perlu ikut dikelompokkan"),
+        ("Log pada PDRB dan IKK", "Skewness ±5,9 dan ±5,7; log menekan pengaruh nilai ekstrem pada jarak"),
+        ("Standarisasi 8 fitur", "K-Means berbasis jarak, skala fitur sangat berbeda"),
+        ("Kemiskinan bukan fitur", "Dipakai hanya untuk menilai apakah klaster masuk akal"),
+        ("Semua 8 fitur dipertahankan", "Pengaruh fitur berkaitan (RLS-HLS) diuji di Tahap 3"),
+        ("Analisis utama pada seluruh data", "Tujuan klastering menggambarkan seluruh daerah"),
+        ("Validasi 80/20 berulang 30 kali", "Mencegah kebocoran data dan menguji kestabilan klaster"),
+    ]
+    with st.container(border=True):
+        for no, (keputusan, alasan) in enumerate(daftar, start=1):
+            st.markdown(f"✅ **{no}. {keputusan}**  \n<span style='opacity:.75;font-size:.9rem'>{alasan}</span>",
+                        unsafe_allow_html=True)
+    st.success("**Tanpa kebocoran data:** pada validasi, scaler dan K-Means hanya dipelajari dari data latih.")
 
     st.markdown("### Efek transformasi log")
     v = st.radio("Variabel", ["PDRB", "IKK"], horizontal=True)
@@ -282,11 +322,13 @@ def halaman_eksperimen():
     st.title("Eksperimen Model")
     st.markdown("Ubah hiperparameter dan lihat hasilnya langsung. Pengaturan bawaan = model utama Tahap 3.")
 
-    with st.sidebar.expander("Pengaturan K-Means", expanded=True):
-        k = st.slider("Jumlah klaster (k)", 2, 10, U.K_UTAMA)
-        init = st.selectbox("init", ["k-means++", "random"])
-        n_init = st.select_slider("n_init", [1, 5, 10, 20, 50], value=50)
-        seed = st.number_input("random_state", 0, 9999, U.RANDOM_STATE, step=1)
+    with st.container(border=True):
+        st.markdown("**Pengaturan K-Means**")
+        p = st.columns(4)
+        k = p[0].slider("Jumlah klaster (k)", 2, 10, U.K_UTAMA)
+        init = p[1].selectbox("init", ["k-means++", "random"])
+        n_init = p[2].select_slider("n_init", [1, 5, 10, 20, 50], value=50)
+        seed = p[3].number_input("random_state", 0, 9999, U.RANDOM_STATE, step=1)
 
     h = latih(k, init, int(n_init), int(seed))
     lab = h["labels"]
@@ -331,7 +373,7 @@ def halaman_eksperimen():
         zm = z.groupby("Klaster").mean().loc[h["urut"]]
         zm.index = [f"{i} · {nama[i]}" for i in zm.index]
         fig, ax = plt.subplots(figsize=(9, 0.6 * k + 1.6))
-        sns.heatmap(zm, annot=True, fmt=".2f", cmap="RdBu_r", center=0, ax=ax, annot_kws={"size": 8})
+        sns.heatmap(zm, annot=True, fmt=".2f", cmap="RdBu_r", center=0, ax=ax, annot_kws={"size": 10})
         ax.set_title("Rata-rata z-score per klaster (merah = di atas rata-rata nasional; urut kemiskinan naik)")
         ax.set_ylabel("")
         tampil_fig(fig)
@@ -372,8 +414,23 @@ def halaman_eksperimen():
 # =============================================================== 5. Evaluasi
 def halaman_evaluasi():
     st.title("Evaluasi")
-    t = st.tabs(["Pemilihan k", "Tuning hiperparameter", "Baseline", "Validasi 30 pembagian",
-                 "Sensitivitas fitur", "k = 3 vs k = 4"])
+    st.info("**Temuan utama:** k = 4 dipilih demi keterbacaan, meski k = 3 punya Silhouette lebih tinggi "
+            "(0,253 dibanding 0,203). Semua Silhouette di bawah 0,26, jadi struktur klaster tergolong lemah.")
+    g = st.tabs(["Pemilihan k", "Tuning hiperparameter", "Perbandingan baseline", "Kestabilan dan sensitivitas"])
+    t = [None] * 6
+    with g[0]:
+        t[0] = st.container()
+    with g[1]:
+        t[1] = st.container()
+    with g[2]:
+        t[2] = st.container()
+    with g[3]:
+        st.subheader("Validasi 30 pembagian")
+        t[3] = st.container()
+        st.subheader("Sensitivitas fitur")
+        t[4] = st.container()
+        st.subheader("k = 3 vs k = 4")
+        t[5] = st.container()
 
     with t[0]:
         d = tabel("01_pemilihan_k.csv")
@@ -471,6 +528,8 @@ def halaman_evaluasi():
 # =============================================================== 6. Profil dan Daerah
 def halaman_profil():
     st.title("Profil Klaster dan Jelajah Daerah")
+    st.info("**Temuan utama:** median kemiskinan naik rapi mengikuti urutan klaster (6,2% → 8,7% → 13,7% → 33,1%), "
+            "jadi klaster masuk akal secara substansi. Ini bukan bukti sebab-akibat.")
     lab, nama = UTAMA["labels"], UTAMA["nama"]
     urut = UTAMA["urut"]
     warna = U.warna_klaster(urut)
@@ -491,8 +550,9 @@ def halaman_profil():
             "Sangat tertinggal": "RLS hanya ±4,3 tahun, IKK sangat tinggi; seluruhnya di Tanah Papua.",
         }
         for col, cid in zip(cols, urut):
-            with col:
-                st.markdown(f"##### {nama[cid]}")
+            with col, st.container(border=True):
+                st.markdown(f"<div style='font-weight:600;font-size:1.05rem;color:{warna[cid]}'>● {nama[cid]}</div>",
+                            unsafe_allow_html=True)
                 st.metric("Jumlah daerah", int(prof.loc[cid, "Jumlah daerah"]))
                 st.metric("Kemiskinan rata-rata", f"{prof.loc[cid, U.TARGET]:.1f}%")
                 st.caption(deskripsi[nama[cid]])
@@ -507,7 +567,7 @@ def halaman_profil():
             zm = z.groupby("Klaster").mean().loc[urut]
             zm.index = [nama[i] for i in zm.index]
             fig, ax = plt.subplots(figsize=(7, 3.4))
-            sns.heatmap(zm, annot=True, fmt=".2f", cmap="RdBu_r", center=0, ax=ax, annot_kws={"size": 8})
+            sns.heatmap(zm, annot=True, fmt=".2f", cmap="RdBu_r", center=0, ax=ax, annot_kws={"size": 10})
             ax.set_title("Rata-rata z-score per klaster")
             ax.set_ylabel("")
             tampil_fig(fig)
@@ -576,13 +636,15 @@ def halaman_prediksi():
              "PengeluaranPerKapita": "Pengeluaran per kapita", "HLS": "HLS (tahun)",
              "PDRB": "PDRB", "IKK": "IKK", "PengeluaranPerkapita_Rokok": "Pengeluaran rokok per kapita"}
     nilai = {}
-    kolom = st.columns(4)
-    for i, f in enumerate(U.FITUR_ASLI):
-        lo, hi = float(raw[f].min()), float(raw[f].max())
-        with kolom[i % 4]:
-            nilai[f] = st.number_input(label[f], min_value=1e-6, value=float(awal[f]),
-                                       step=(hi - lo) / 200, format="%.2f",
-                                       key=f"in_{f}_{preset}", help=f"Rentang data: {lo:,.2f} - {hi:,.2f}")
+    with st.form("form_prediksi"):
+        kolom = st.columns(4)
+        for i, f in enumerate(U.FITUR_ASLI):
+            lo, hi = float(raw[f].min()), float(raw[f].max())
+            with kolom[i % 4]:
+                nilai[f] = st.number_input(label[f], min_value=1e-6, value=float(awal[f]),
+                                           step=(hi - lo) / 200, format="%.2f",
+                                           key=f"in_{f}_{preset}", help=f"Rentang data: {lo:,.2f} - {hi:,.2f}")
+        st.form_submit_button("Prediksi klaster", type="primary")
     luar = [label[f] for f in U.FITUR_ASLI if not (raw[f].min() <= nilai[f] <= raw[f].max())]
     if luar:
         st.warning("Di luar rentang data latih: " + ", ".join(luar) + ". Prediksi tetap dihitung, tetapi kurang dapat diandalkan (ekstrapolasi).")
@@ -640,3 +702,4 @@ def halaman_prediksi():
     "Profil dan Daerah": halaman_profil,
     "Prediksi (Demo)": halaman_prediksi,
 }[halaman]()
+footer()
