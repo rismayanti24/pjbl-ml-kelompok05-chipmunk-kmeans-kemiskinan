@@ -1,0 +1,11 @@
+Variabel,Arti,Peran
+Kabupaten_Kota,Nama kabupaten/kota,Label
+Tingkat_Penduduk_Miskin,Persentase penduduk miskin (%),Pembanding (bukan fitur)
+RLS,Rata-rata Lama Sekolah: tahun pendidikan penduduk usia 15 tahun ke atas,Fitur
+IPG,Indeks Pembangunan Gender: kesetaraan pembangunan laki-laki dan perempuan,Fitur
+UHH,Usia Harapan Hidup: cerminan kondisi kesehatan,Fitur
+PengeluaranPerKapita,Kemampuan ekonomi rumah tangga memenuhi kebutuhan,Fitur
+HLS,Harapan Lama Sekolah: perkiraan lama sekolah anak usia sekolah,Fitur
+PDRB,Produk Domestik Regional Bruto: aktivitas ekonomi wilayah,Fitur
+IKK,Indeks Kemahalan Konstruksi,Fitur
+PengeluaranPerkapita_Rokok,Pengeluaran rokok per kapita: pola konsumsi,Fitur
