@@ -30,8 +30,8 @@ FITUR_MODEL = ["RLS", "IPG", "UHH", "PengeluaranPerKapita", "HLS",
 
 # Nama klaster = usulan kelompok (Tahap 3), diurutkan dari tingkat kemiskinan terendah.
 NAMA_K4 = ["Maju", "Menengah", "Berkembang", "Sangat tertinggal"]
-PALET = ["#2e7d6b", "#3b6ea5", "#d9962b", "#c0504d", "#7d5ba6", "#8c8c8c",
-         "#17a2b8", "#a05a2c", "#e377c2", "#bcbd22"]
+PALET = ["#7C5CBF", "#E0709A", "#4FB8A0", "#F0A35E", "#5B8FD9", "#B9A3E3",
+         "#E8C547", "#A05A8C", "#8c8c8c", "#17a2b8"]
 
 
 # ---------------------------------------------------------------- data

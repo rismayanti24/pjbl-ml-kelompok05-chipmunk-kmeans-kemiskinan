@@ -19,25 +19,84 @@ import utils as U
 
 st.set_page_config(page_title="Klaster Kabupaten/Kota - Chipmunk", page_icon="🗺️", layout="wide",
                    initial_sidebar_state="expanded")
-sns.set_theme(style="whitegrid")
+sns.set_theme(style="whitegrid", rc={"grid.color": "#E6DDF5", "axes.edgecolor": "#CBB9EA",
+                                     "axes.labelcolor": "#2E2252", "text.color": "#2E2252",
+                                     "xtick.color": "#4A3F72", "ytick.color": "#4A3F72"})
 plt.rcParams.update({"font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11})
 
-BIRU = "#3b6ea5"
+from matplotlib.colors import LinearSegmentedColormap
+BIRU = "#7C5CBF"   # warna utama (lilac)
+PINK = "#E0709A"
+MINT = "#4FB8A0"
+PEACH = "#F0A35E"
+CMAP_DIV = LinearSegmentedColormap.from_list("lilac_pink", [BIRU, "#FFFFFF", PINK])
 CSS = """
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+:root {--lilac:#7C5CBF; --lilac-mid:#B79CEB; --pink:#E0709A; --pink-soft:#F7B9D4; --plum:#2E2252;}
+.stApp {background: linear-gradient(160deg, #FFF8FC 0%, #F8F0FF 52%, #FEEFF6 100%);}
+html, body, .stApp, .stMarkdown, p, li, label, button, input, textarea, h1, h2, h3, h4 {font-family: 'Nunito', sans-serif;}
 .block-container {padding-top: 2rem; max-width: 1250px;}
-h1, h2, h3 {letter-spacing: -0.01em;}
-.kartu {border: 1px solid rgba(128,128,128,.25); border-radius: 10px; padding: .9rem 1.1rem; margin-bottom: .6rem;}
-.kartu b {display:block; font-size: .8rem; opacity: .7; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;}
-.catatan {border-left: 4px solid #d9962b; padding: .5rem .9rem; background: rgba(217,150,43,.08); border-radius: 4px;}
-/* menu sidebar: sembunyikan lingkaran radio, sorot item aktif */
-section[data-testid="stSidebar"] div[role="radiogroup"] {gap: .15rem;}
+h1 {color: var(--plum); font-weight: 800; letter-spacing: -0.02em;}
+h2, h3 {color: var(--plum); font-weight: 700; letter-spacing: -0.01em;}
+h2 {padding-bottom: .25rem; border-bottom: 3px solid; border-image: linear-gradient(90deg, #B79CEB, #F7B9D4, rgba(247,185,212,0)) 1;}
+.kartu {background: rgba(255,255,255,.92); border: 1px solid rgba(183,156,235,.35); border-left: 5px solid var(--lilac-mid);
+    border-radius: 14px; padding: .9rem 1.1rem; margin-bottom: .6rem; box-shadow: 0 6px 18px rgba(160,120,220,.12);}
+.kartu b {display:block; font-size: .8rem; color: var(--lilac); font-weight: 700; text-transform: uppercase; letter-spacing: .04em;}
+.catatan {border-left: 5px solid var(--pink); padding: .6rem .95rem; background: rgba(247,185,212,.28); border-radius: 10px;}
+[data-testid="stMetricValue"] {font-weight: 800; color: var(--lilac);
+    background: linear-gradient(90deg, #7C5CBF, #D4569A); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; width: fit-content;}
+[data-testid="stMetricLabel"] {color: var(--plum); opacity: .8;}
+button[kind="primary"], .stButton > button {border-radius: 10px;}
+/* kotak info -> lilac (warning/success tetap bawaan agar maknanya jelas) */
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
+    background: rgba(183,156,235,.20); border-left: 5px solid var(--lilac); border-radius: 10px; color: var(--plum);}
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) * {color: var(--plum);}
+
+/* ===== sidebar: gradasi lilac -> pink, lebih pekat ===== */
+section[data-testid="stSidebar"] {
+    background:
+        radial-gradient(circle at 88% 6%, rgba(255,255,255,.60) 0, rgba(255,255,255,0) 34%),
+        radial-gradient(circle at 8% 94%, rgba(255,150,195,.55) 0, rgba(255,150,195,0) 46%),
+        linear-gradient(175deg, #BFA6EE 0%, #D9B3EE 46%, #F5B4D2 100%);
+    border-right: 1px solid rgba(124,92,191,.25);}
+section[data-testid="stSidebar"] > div, [data-testid="stSidebarContent"] {background: transparent;}
+section[data-testid="stSidebar"] h1 {color: var(--plum); font-weight: 800; font-size: 1.7rem; padding-bottom: .5rem;}
+section[data-testid="stSidebar"] h1::after {content: ""; display: block; width: 56px; height: 4px; margin-top: .45rem;
+    border-radius: 4px; background: linear-gradient(90deg, #7C5CBF, #FFFFFF);}
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"], section[data-testid="stSidebar"] small {color: #4A3A7D; opacity: 1;}
+section[data-testid="stSidebar"] button svg {color: var(--plum);}
+
+/* menu: sembunyikan lingkaran radio, item jadi pill */
+section[data-testid="stSidebar"] div[role="radiogroup"] {gap: .35rem;}
 section[data-testid="stSidebar"] div[role="radiogroup"] label {
-    padding: .45rem .7rem; border-radius: 8px; width: 100%; cursor: pointer;}
+    padding: .55rem .9rem; border-radius: 12px; width: 100%; cursor: pointer;
+    background: rgba(255,255,255,.38); border: 1px solid rgba(255,255,255,.55);
+    transition: background .15s, box-shadow .15s;}
 section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child {display: none;}
-section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {background: rgba(128,128,128,.12);}
+section[data-testid="stSidebar"] label[data-testid="stRadioOption"] > div > div:not([data-testid="stMarkdownContainer"]) {display: none;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label p {color: var(--plum); font-weight: 600;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {background: rgba(255,255,255,.70);}
 section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
-    background: rgba(59,110,165,.16); font-weight: 600;}
+    background: linear-gradient(90deg, #7C5CBF 0%, #C4569F 100%); border-color: transparent;
+    box-shadow: 0 6px 16px rgba(124,92,191,.38);}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) p {color: #FFFFFF; font-weight: 800;}
+
+section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has([data-testid="stRadio"]),
+section[data-testid="stSidebar"] [data-testid="stRadio"],
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"],
+section[data-testid="stSidebar"] div[role="radiogroup"],
+section[data-testid="stSidebar"] div[role="radiogroup"] > div {width: 100% !important;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label {display: flex; box-sizing: border-box;}
+header[data-testid="stHeader"] {background: transparent;}
+
+/* kartu info kecil di bawah menu */
+.side-info {margin-top: 1.4rem; padding: .9rem 1rem; border-radius: 14px; background: rgba(255,255,255,.55);
+    border: 1px solid rgba(255,255,255,.7); color: var(--plum); font-size: .88rem; line-height: 1.5;}
+.side-info b {display: block; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--lilac); margin-bottom: .25rem;}
+.side-info span {display: inline-block; margin: .15rem .3rem 0 0; padding: .1rem .55rem; border-radius: 999px;
+    background: rgba(124,92,191,.14); font-weight: 700; font-size: .8rem;}
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -118,6 +177,11 @@ IKON = {"Beranda": "🏠", "Data dan EDA": "📊", "Pra-pemrosesan": "🧹", "Ek
         "Evaluasi": "📈", "Profil dan Daerah": "🗺️", "Prediksi (Demo)": "🎯"}
 halaman = st.sidebar.radio("Navigasi", HALAMAN, label_visibility="collapsed",
                            format_func=lambda h: f"{IKON[h]}  {h}")
+_raw_side, _, _ = muat()
+st.sidebar.markdown(
+    f'<div class="side-info"><b>Ringkasan proyek</b>'
+    f'<span>{len(_raw_side)} daerah</span><span>8 indikator</span><span>k = {U.K_UTAMA}</span><br>'
+    f'Data 2024 · K-Means dengan baseline Hierarchical</div>', unsafe_allow_html=True)
 
 
 # =============================================================== 1. Beranda
@@ -204,7 +268,7 @@ def halaman_eda():
             tampil_fig(fig)
         with b:
             fig, ax = plt.subplots(figsize=(5.5, 3.6))
-            sns.boxplot(x=raw[var], ax=ax, color="#9db8d6")
+            sns.boxplot(x=raw[var], ax=ax, color="#CDBBEE")
             ax.set_title(f"Boxplot {var}")
             ax.set_xlabel("")
             tampil_fig(fig)
@@ -223,14 +287,14 @@ def halaman_eda():
         a, b = st.columns([3, 2])
         with a:
             fig, ax = plt.subplots(figsize=(7, 5.6))
-            sns.heatmap(kor, annot=True, fmt=".2f", cmap="RdBu_r", center=0, vmin=-1, vmax=1,
+            sns.heatmap(kor, annot=True, fmt=".2f", cmap=CMAP_DIV, center=0, vmin=-1, vmax=1,
                         square=True, ax=ax, annot_kws={"size": 10})
             ax.set_title("Korelasi Pearson")
             tampil_fig(fig)
         with b:
             kt = kor[U.TARGET].drop(U.TARGET).sort_values()
             fig, ax = plt.subplots(figsize=(5, 4))
-            kt.plot(kind="barh", ax=ax, color=["#c0504d" if v > 0 else BIRU for v in kt])
+            kt.plot(kind="barh", ax=ax, color=[PINK if v > 0 else BIRU for v in kt])
             ax.set_title("Korelasi dengan kemiskinan")
             tampil_fig(fig)
         st.markdown(
@@ -274,7 +338,7 @@ def halaman_praproses():
     a, b = st.columns(2)
     with a:
         fig, ax = plt.subplots(figsize=(5.5, 3.5))
-        sns.histplot(raw[v], bins=30, kde=True, ax=ax, color="#c0504d")
+        sns.histplot(raw[v], bins=30, kde=True, ax=ax, color=PINK)
         ax.set_title(f"{v} asli (skewness {raw[v].skew():.2f})")
         ax.set_xlabel("")
         tampil_fig(fig)
@@ -373,7 +437,7 @@ def halaman_eksperimen():
         zm = z.groupby("Klaster").mean().loc[h["urut"]]
         zm.index = [f"{i} · {nama[i]}" for i in zm.index]
         fig, ax = plt.subplots(figsize=(9, 0.6 * k + 1.6))
-        sns.heatmap(zm, annot=True, fmt=".2f", cmap="RdBu_r", center=0, ax=ax, annot_kws={"size": 10})
+        sns.heatmap(zm, annot=True, fmt=".2f", cmap=CMAP_DIV, center=0, ax=ax, annot_kws={"size": 10})
         ax.set_title("Rata-rata z-score per klaster (merah = di atas rata-rata nasional; urut kemiskinan naik)")
         ax.set_ylabel("")
         tampil_fig(fig)
@@ -436,8 +500,8 @@ def halaman_evaluasi():
         d = tabel("01_pemilihan_k.csv")
         fig, ax = plt.subplots(1, 3, figsize=(14, 3.6))
         ax[0].plot(d["k"], d["Inertia"], "o-", color=BIRU); ax[0].set_title("Elbow (inertia)")
-        ax[1].plot(d["k"], d["Silhouette"], "o-", color="#2e8b57"); ax[1].set_title("Silhouette (makin besar makin baik)")
-        ax[2].plot(d["k"], d["Davies-Bouldin"], "o-", color="#c0504d"); ax[2].set_title("Davies-Bouldin (makin kecil makin baik)")
+        ax[1].plot(d["k"], d["Silhouette"], "o-", color=MINT); ax[1].set_title("Silhouette (makin besar makin baik)")
+        ax[2].plot(d["k"], d["Davies-Bouldin"], "o-", color=PINK); ax[2].set_title("Davies-Bouldin (makin kecil makin baik)")
         for a in ax:
             a.set_xlabel("k")
             a.axvline(U.K_UTAMA, color="gray", ls="--", lw=1)
@@ -475,7 +539,7 @@ def halaman_evaluasi():
         w = tabel("04_ward_vs_kmeans_per_k.csv")
         fig, ax = plt.subplots(figsize=(7, 3.4))
         ax.plot(w["k"], w["Sil. K-Means"], "o-", label="K-Means", color=BIRU)
-        ax.plot(w["k"], w["Sil. Ward"], "s--", label="Ward", color="#c0504d")
+        ax.plot(w["k"], w["Sil. Ward"], "s--", label="Ward", color=PINK)
         ax.set_xlabel("k"); ax.set_ylabel("Silhouette"); ax.legend()
         tampil_fig(fig)
         st.dataframe(w.set_index("k").style.format({c: "{:.3f}" for c in w.columns if c not in ("k", "Ukuran Ward", "Ukuran K-Means")}))
@@ -491,7 +555,7 @@ def halaman_evaluasi():
         c[3].metric("Silhouette uji", f"{d['Silhouette uji'].mean():.3f}")
         fig, ax = plt.subplots(1, 2, figsize=(12, 3.6))
         ax[0].plot(d["split"], d["Silhouette latih"], "o-", label="latih", color=BIRU, ms=3)
-        ax[0].plot(d["split"], d["Silhouette uji"], "s-", label="uji", color="#d9962b", ms=3)
+        ax[0].plot(d["split"], d["Silhouette uji"], "s-", label="uji", color=PEACH, ms=3)
         ax[0].set_title("Silhouette latih vs uji"); ax[0].legend(); ax[0].set_xlabel("pembagian")
         ax[1].bar(d["split"], d["ARI uji vs model penuh"], color=BIRU)
         ax[1].set_ylim(0, 1.05); ax[1].set_title("ARI uji vs model penuh"); ax[1].set_xlabel("pembagian")
@@ -567,7 +631,7 @@ def halaman_profil():
             zm = z.groupby("Klaster").mean().loc[urut]
             zm.index = [nama[i] for i in zm.index]
             fig, ax = plt.subplots(figsize=(7, 3.4))
-            sns.heatmap(zm, annot=True, fmt=".2f", cmap="RdBu_r", center=0, ax=ax, annot_kws={"size": 10})
+            sns.heatmap(zm, annot=True, fmt=".2f", cmap=CMAP_DIV, center=0, ax=ax, annot_kws={"size": 10})
             ax.set_title("Rata-rata z-score per klaster")
             ax.set_ylabel("")
             tampil_fig(fig)
@@ -676,7 +740,7 @@ def halaman_prediksi():
         fig, ax = plt.subplots(figsize=(7, 3))
         urut_j = [i for i in urut]
         ax.barh([nama[i] for i in urut_j], [jarak[i] for i in urut_j],
-                color=[warna[i] if i == pred else "#c9c9c9" for i in urut_j])
+                color=[warna[i] if i == pred else "#DDD3EE" for i in urut_j])
         ax.set_xlabel("Jarak ke centroid (ruang z-score; makin kecil makin dekat)")
         ax.invert_yaxis()
         tampil_fig(fig)
@@ -684,7 +748,7 @@ def halaman_prediksi():
     st.markdown("**Profil z-score input dibanding centroid klaster terpilih**")
     prof = pd.DataFrame({"Input": z[0], f"Centroid {nama[pred]}": cent[pred]}, index=U.FITUR_MODEL)
     fig, ax = plt.subplots(figsize=(9, 3.2))
-    prof.plot(kind="bar", ax=ax, color=["#333333", warna[pred]], width=.75)
+    prof.plot(kind="bar", ax=ax, color=["#2E2252", warna[pred]], width=.75)
     ax.axhline(0, color="gray", lw=.8)
     ax.set_ylabel("z-score"); plt.setp(ax.get_xticklabels(), rotation=25, ha="right", fontsize=8)
     tampil_fig(fig)
