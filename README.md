@@ -19,10 +19,10 @@ Status
 [x] Demo web Streamlit (app.py)
 [ ] Tahap 4-5: Laporan dan presentasi
 Ringkasan hasil Tahap 3
-Model utama: K-Means, k = 4 (k-means++, n_init = 50), Silhouette 0,203, Davies-Bouldin 1,453.
-k = 3 lebih baik secara metrik internal (Silhouette 0,253), tetapi dipilih k = 4 untuk keterbacaan; pembandingan lengkap ada di notebook.
-Baseline Hierarchical (Ward) lebih rendah di ketiga metrik; K-Means dari nol identik dengan scikit-learn.
-Kestabilan (30 pembagian latih/uji, tanpa kebocoran): ARI rata-rata 0,914.
+Model utama: K-Means, k = 3 (k-means++, n_init = 50), Silhouette 0,253, Davies-Bouldin 1,242, Calinski-Harabasz 174,6.
+k = 3 dipilih karena ketiga metrik internal mendukungnya; k = 4 (Silhouette 0,203) adalah alternatif yang memecah kelompok tengah dan dibandingkan lengkap di notebook.
+Baseline Hierarchical (Ward) lebih rendah di ketiga metrik; K-Means dari nol hampir sama dengan scikit-learn (ARI 0,977).
+Kestabilan (30 pembagian latih/uji, tanpa kebocoran): ARI rata-rata 0,901.
 Dataset
 Nama: Data Tingkat Kemiskinan (indikator sosial ekonomi kabupaten/kota se-Indonesia, 2024)
 Sumber: Kaggle (ranataliaselvira), data dinyatakan bersumber dari BPS
